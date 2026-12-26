@@ -32,7 +32,7 @@ func TestMiddleware_LoggingMiddleware(t *testing.T) {
 		fmt.Fprintln(w, "goodbye")
 	})
 
-	middleware := WithLoggingMiddleware(logger, 80, 443, handler)
+	middleware := WithLoggingMiddleware(logger, 80, 443, true, handler)
 
 	req := httptest.NewRequest("POST", "http://app.example.com/somepath?q=ok", bytes.NewReader([]byte("hello")))
 	req.Header.Set("X-Request-ID", "request-id")
@@ -101,12 +101,34 @@ func TestMiddleware_LoggingMiddleware(t *testing.T) {
 	assert.Equal(t, "http", logline.Scheme)
 }
 
+func TestMiddleware_LoggingMiddlewareRedactsQuery(t *testing.T) {
+	out := &strings.Builder{}
+	logger := slog.New(slog.NewJSONHandler(out, nil))
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
+
+	middleware := WithLoggingMiddleware(logger, 80, 443, false, handler)
+	req := httptest.NewRequest("GET", "http://app.example.com/callback?msisdn=private&body=secret", nil)
+
+	middleware.ServeHTTP(httptest.NewRecorder(), req)
+
+	logline := struct {
+		Query string `json:"query"`
+	}{}
+
+	err := json.NewDecoder(strings.NewReader(out.String())).Decode(&logline)
+	require.NoError(t, err)
+	assert.Equal(t, "[REDACTED]", logline.Query)
+	assert.NotContains(t, out.String(), "msisdn")
+	assert.NotContains(t, out.String(), "private")
+	assert.NotContains(t, out.String(), "secret")
+}
+
 func TestMiddleware_LoggingMiddlewareLogsClientIPHeaderAsRemoteAddr(t *testing.T) {
 	out := &strings.Builder{}
 	logger := slog.New(slog.NewJSONHandler(out, nil))
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
 
-	middleware := WithLoggingMiddleware(logger, 80, 443, WithClientIPMiddleware("True-Client-IP", handler))
+	middleware := WithLoggingMiddleware(logger, 80, 443, false, WithClientIPMiddleware("True-Client-IP", handler))
 
 	req := httptest.NewRequest("GET", "http://app.example.com/", nil)
 	req.Header.Set("X-Forwarded-For", "10.10.10.10")
@@ -162,7 +184,7 @@ func TestMiddleware_LoggingMiddlewareRecordsFirstFinalStatus(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			out := &strings.Builder{}
 			logger := slog.New(slog.NewJSONHandler(out, nil))
-			middleware := WithLoggingMiddleware(logger, 80, 443, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			middleware := WithLoggingMiddleware(logger, 80, 443, false, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				tc.respond(w)
 			}))
 
@@ -191,7 +213,7 @@ func TestMiddleware_LoggingMiddlewareHijackRecordsSwitchingProtocolsOnlyBeforeCo
 func TestMiddleware_LoggingMiddlewareLogsResponseSendError(t *testing.T) {
 	out := &strings.Builder{}
 	logger := slog.New(slog.NewJSONHandler(out, nil))
-	middleware := WithLoggingMiddleware(logger, 80, 443, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	middleware := WithLoggingMiddleware(logger, 80, 443, false, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		LoggingRequestContext(r).ResponseSendError = "downstream_write"
 	}))
 

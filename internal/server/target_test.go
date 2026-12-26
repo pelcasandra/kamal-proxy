@@ -695,7 +695,7 @@ func TestTarget_BufferedResponseLogsFinalStatusAfterInformationalResponse(t *tes
 
 	out := &strings.Builder{}
 	logger := slog.New(slog.NewJSONHandler(out, nil))
-	server := httptest.NewServer(WithLoggingMiddleware(logger, 80, 443, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(WithLoggingMiddleware(logger, 80, 443, false, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r, err := target.StartRequest(r)
 		require.NoError(t, err)
 		target.SendRequest(w, r)

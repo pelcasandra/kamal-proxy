@@ -261,8 +261,27 @@ example:
 
     KAMAL_PROXY_HTTP_PORT=8080 kamal-proxy run
 
+### Query-string logging
+
+Raw URL query strings are redacted from request logs by default because they can
+contain credentials or personal data. The JSON log field remains present as
+`"query":"[REDACTED]"` so log consumers keep a stable schema.
+
+If an installation has reviewed the privacy impact and explicitly needs the raw
+query string, it can opt in with the command-line flag
+
+    kamal-proxy run --log-query
+
+or the environment variable
+
+    KAMAL_PROXY_LOG_QUERY=true kamal-proxy run
+
 
 ## Building
+
+Planazo fork releases use the `v0.10.5.N-planazo` tag format. The additional
+numeric component keeps the tag compatible with Kamal's minimum-version check
+while preserving the exact upstream version in the release name.
 
 To build Kamal Proxy locally, if you have a working Go environment you can:
 

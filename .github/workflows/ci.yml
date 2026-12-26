@@ -4,9 +4,9 @@ permissions: {}
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "planazo-v0.10.5", "codex/**" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "planazo-v0.10.5" ]
 
 jobs:
   lint-actions:
