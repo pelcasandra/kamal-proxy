@@ -51,4 +51,6 @@ jobs:
           push-to-registry: true
 
       - name: Record image digest
-        run: echo "Published ghcr.io/pelcasandra/kamal-proxy@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "Published ghcr.io/pelcasandra/kamal-proxy@$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
